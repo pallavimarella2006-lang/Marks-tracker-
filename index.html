@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marks Tracker</title>
+<style>
+  /* Colors: change these to restyle the app */
+  :root { color-scheme: light dark; --bg:#eef3fb; --card:#fff; --text:#14213d; --accent:#2349b5; --line:#c5d2ea; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1729; --card:#17223b; --text:#e8eefc; --accent:#8fb0ff; --line:#314266; }
+  }
+  body { font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); max-width:480px; margin:auto; padding:20px; }
+  h1 { border-bottom:4px double var(--accent); padding-bottom:8px; }
+  input, button { font:inherit; padding:10px; border-radius:6px; border:1px solid var(--line); box-sizing:border-box; }
+  input { width:100%; margin:4px 0 10px; background:var(--card); color:var(--text); }
+  button { background:var(--accent); color:var(--bg); cursor:pointer; }
+  table { width:100%; border-collapse:collapse; margin-top:16px; background:var(--card); }
+  td, th { padding:10px; border-bottom:1px solid var(--line); text-align:left; }
+</style>
+</head>
+<body>
+<h1>Marks Tracker</h1>
+
+<form id="form">
+  <label>Student name <input id="name" required></label>
+  <label>Marks (0 to 100) <input id="marks" type="number" min="0" max="100" required></label>
+  <button>Add student</button>
+</form>
+
+<p id="summary"></p>
+<table>
+  <thead><tr><th>Name</th><th>Marks</th><th>Grade</th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<script>
+// 1. Load saved students from the browser (empty list the first time)
+let students = [];
+try { students = JSON.parse(localStorage.getItem("students") || "[]"); } catch (e) {}
+
+// 2. Turn marks into a grade
+function grade(m) {
+  if (m >= 90) return "A";
+  if (m >= 75) return "B";
+  if (m >= 60) return "C";
+  if (m >= 40) return "D";
+  return "F";
+}
+
+// 3. Save the list and redraw the table
+function show() {
+  try { localStorage.setItem("students", JSON.stringify(students)); } catch (e) {}
+  const rows = document.getElementById("rows");
+  rows.innerHTML = "";
+
+  students.forEach((s, i) => {
+    const tr = document.createElement("tr");
+    [s.name, s.marks, grade(s.marks)].forEach(value => {
+      tr.insertCell().textContent = value;
+    });
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.onclick = () => { students.splice(i, 1); show(); };
+    tr.insertCell().appendChild(del);
+    rows.appendChild(tr);
+  });
+
+  const total = students.reduce((sum, s) => sum + s.marks, 0);
+  document.getElementById("summary").textContent = students.length
+    ? `${students.length} student(s), class average ${(total / students.length).toFixed(1)}`
+    : "No students yet. Add your first one.";
+}
+
+// 4. Add a student when the form is submitted
+document.getElementById("form").onsubmit = event => {
+  event.preventDefault();
+  const name = document.getElementById("name").value.trim();
+  const marks = Number(document.getElementById("marks").value);
+  if (!name) return;
+  students.push({ name, marks });
+  event.target.reset();
+  show();
+};
+
+show();
+</script>
+</body>
+</html>
